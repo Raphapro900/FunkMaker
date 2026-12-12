@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tweenslop Studio - Estilo Raphapro900 (140 BPM)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #09090b;
+            color: #f4f4f5;
+            overflow-x: hidden;
+        }
+        /* Custom range slider styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: #27272a;
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ec4899;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            background: #f472b6;
+        }
+        .beat-pulse {
+            animation: pulse-ring 0.428s infinite ease-out;
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.7); }
+            100% { box-shadow: 0 0 0 12px rgba(236, 72, 153, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 select-none">
+
+    <!-- Top Header / Navbar -->
+    <header class="border-b border-zinc-800 bg-zinc-900/80 backdrop-blur-md px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-pink-600 via-purple-600 to-cyan-500 flex items-center justify-center font-black text-lg shadow-lg shadow-pink-500/20">
+                ⚡
+            </div>
+            <div>
+                <h1 class="font-black text-base sm:text-lg tracking-tight bg-gradient-to-r from-pink-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent">
+                    TWEENSLOP FUNK STUDIO
+                </h1>
+                <p class="text-[11px] text-zinc-400 font-medium">Secuencia Raphapro900 • Directo al Funk 140 BPM</p>
+            </div>
+        </div>
+
+        <!-- Transport Controls -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <button id="btnPlayPause" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 active:scale-95 transition font-bold text-sm flex items-center gap-2 shadow-lg shadow-pink-600/25 cursor-pointer">
+                <span id="playIcon">▶</span>
+                <span id="playText">Reproducir Funk</span>
+            </button>
+
+            <button id="btnSyncBeat" title="Reinicia el loop directo al Beat 1 del drop" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 transition font-semibold text-xs sm:text-sm border border-zinc-700 flex items-center gap-1.5 cursor-pointer">
+                <span>🎯</span>
+                <span class="hidden sm:inline">Reiniciar Drop</span>
+            </button>
+
+            <button id="btnRecord" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-pink-600/90 border border-zinc-700 hover:border-pink-500 active:scale-95 transition font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer">
+                <span id="recDot" class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                <span id="recText">Exportar Video</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Export Mode Modal (Grabar en Vivo vs Render Offline sin Lag) -->
+    <div id="exportModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-5 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🎬</span>
+                    <h3 class="font-black text-base text-white">Exportar Video (.WebM)</h3>
+                </div>
+                <button id="btnCloseExportModal" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer">✕</button>
+            </div>
+
+            <!-- Mode Selector Cards -->
+            <div class="grid grid-cols-1 gap-2.5">
+                <!-- Option 1: Offline Render (Zero Lag) -->
+                <div class="p-3.5 rounded-xl border-2 border-pink-500/70 bg-pink-950/20 flex flex-col gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="font-black text-sm text-pink-300 flex items-center gap-1.5">
+                                <span>⚡ Exportar sin Grabar (Render Offline)</span>
+                            </div>
+                            <p class="text-[11px] text-zinc-300 mt-0.5 leading-relaxed">
+                                Ideal si tu PC tiene lag. Renderiza frame por frame de forma exacta sin depender de la velocidad en tiempo real.
+                            </p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-md bg-pink-600 text-[10px] font-black text-white shrink-0">0% LAG</span>
+                    </div>
+
+                    <!-- Offline Settings -->
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <div class="flex flex-col gap-1">
+                            <label class="text-[11px] font-semibold text-zinc-400">Duración (Loops)</label>
+                            <select id="selectOfflineLoops" class="bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-pink-500 cursor-pointer">
+                                <option value="1">1 Loop (16 Beats)</option>
+                                <option value="2" selected>2 Loops (32 Beats)</option>
+                                <option value="4">4 Loops (64 Beats)</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label class="text-[11px] font-semibold text-zinc-400">Fluidez (FPS)</label>
+                            <select id="selectOfflineFps" class="bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-pink-500 cursor-pointer">
+                                <option value="30">30 FPS (Rápido)</option>
+                                <option value="60" selected>60 FPS (Ultra Fluido)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Offline Render Progress Bar (Visible during offline render) -->
+                    <div id="offlineProgressBox" class="hidden flex-col gap-1.5 bg-zinc-950/90 border border-zinc-800 rounded-xl p-3">
+                        <div class="flex justify-between text-[11px] font-mono">
+                            <span id="offlineStatusText" class="text-pink-300 font-bold">Preparando audio...</span>
+                            <span id="offlinePercentText" class="text-cyan-400 font-bold">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
+                            <div id="offlineProgressBar" class="h-full bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-400 w-0 transition-all duration-100"></div>
+                        </div>
+                        <div class="flex justify-between items-center mt-1">
+                            <span id="offlineFrameText" class="text-[10px] text-zinc-400 font-mono">Frame 0 / 0</span>
+                            <button id="btnCancelOffline" class="text-[11px] text-red-400 hover:underline font-semibold cursor-pointer">Cancelar</button>
+                        </div>
+                    </div>
+
+                    <button id="btnStartOfflineRender" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 active:scale-98 transition font-black text-xs sm:text-sm text-white shadow-lg shadow-pink-600/25 flex items-center justify-center gap-2 cursor-pointer">
+                        <span>🚀 Iniciar Render Offline (Sin Lag)</span>
+                    </button>
+                </div>
+
+                <!-- Option 2: Live Recording -->
+                <div class="p-3.5 rounded-xl border border-zinc-800 bg-zinc-950/70 flex flex-col gap-2.5">
+                    <div>
+                        <div class="font-bold text-sm text-zinc-200 flex items-center gap-1.5">
+                            <span>🔴 Grabar en Vivo (Tiempo Real)</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
+                            Graba directamente lo que ves y escuchas en vivo. Puedes detenerlo cuando quieras.
+                        </p>
+                    </div>
+                    <button id="btnStartLiveRecord" class="w-full py-2 px-4 rounded-xl bg-zinc-800 hover:bg-red-600 border border-zinc-700 hover:border-red-500 active:scale-98 transition font-bold text-xs text-white flex items-center justify-center gap-2 cursor-pointer">
+                        <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                        <span>Grabar en Tiempo Real</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-zinc-800 border border-pink-500/50 text-white px-4 py-3 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-2.5 pointer-events-none">
+        <span id="toastIcon">✨</span>
+        <span id="toastMsg">Mensaje</span>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 max-w-[1600px] w-full mx-auto">
+        
+        <!-- Left Panel: Assets & Audio (3 cols on lg) -->
+        <section class="lg:col-span-3 flex flex-col gap-4 order-2 lg:order-1">
+            
+            <!-- Assets Card -->
+            <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3.5 shadow-xl">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+                    <span>🖼️</span> Sprites y Escenarios
+                </h2>
+
+                <!-- Character Upload -->
+                <div class="flex flex-col gap-1">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-semibold text-zinc-300">1. Personaje (PNG)</label>
+                        <button id="btnResetChar" class="text-[11px] text-pink-400 hover:underline cursor-pointer">Default</button>
+                    </div>
+                    <label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border-2 border-dashed border-zinc-700 hover:border-pink-500 bg-zinc-950/50 hover:bg-zinc-900 transition cursor-pointer text-xs font-medium text-zinc-300">
+                        <span>📂 Subir Personaje</span>
+                        <input type="file" id="inputChar" accept="image/*" class="hidden">
+                    </label>
+                </div>
+
+                <!-- Main Background Upload -->
+                <div class="flex flex-col gap-1">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-semibold text-zinc-300">2. Fondo Principal (Escena 1 y 2)</label>
+                        <button id="btnResetBg" class="text-[11px] text-cyan-400 hover:underline cursor-pointer">Default</button>
+                    </div>
+                    <label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border-2 border-dashed border-zinc-700 hover:border-cyan-500 bg-zinc-950/50 hover:bg-zinc-900 transition cursor-pointer text-xs font-medium text-zinc-300">
+                        <span>🌄 Subir Fondo Principal</span>
+                        <input type="file" id="inputBg" accept="image/*" class="hidden">
+                    </label>
+                </div>
+
+                <!-- Baldi Hallway Background Upload -->
+                <div class="flex flex-col gap-1">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-semibold text-amber-300">3. Pasillo de Baldi (Escena 3)</label>
+                        <button id="btnResetHallway" class="text-[11px] text-amber-400 hover:underline cursor-pointer">Baldi Default</button>
+                    </div>
+                    <label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border-2 border-dashed border-zinc-700 hover:border-amber-500 bg-zinc-950/50 hover:bg-zinc-900 transition cursor-pointer text-xs font-medium text-zinc-300">
+                        <span>🏫 Subir Pasillo / Fondo 2</span>
+                        <input type="file" id="inputHallway" accept="image/*" class="hidden">
+                    </label>
+                </div>
+
+                <!-- Character Scale & Position -->
+                <div class="pt-2 border-t border-zinc-800 flex flex-col gap-3">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-zinc-400">Tamaño Personaje</span>
+                            <span id="valCharScale" class="font-mono text-pink-400">100%</span>
+                        </div>
+                        <input type="range" id="sliderCharScale" min="30" max="200" value="100" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-zinc-400">Posición Vertical (Y)</span>
+                            <span id="valCharY" class="font-mono text-pink-400">15</span>
+                        </div>
+                        <input type="range" id="sliderCharY" min="-150" max="150" value="15" class="w-full">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Audio & BPM Card -->
+            <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3.5 shadow-xl">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+                    <span>🎵</span> Funk Beat & Sincronía
+                </h2>
+
+                <!-- Audio Source Toggle -->
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-zinc-950 rounded-xl border border-zinc-800">
+                    <button id="btnAudioSynth" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-pink-600 text-white transition cursor-pointer">
+                        🔥 Funk 140 BPM
+                    </button>
+                    <label class="py-1.5 px-2 rounded-lg text-xs font-bold text-zinc-400 hover:text-white text-center transition cursor-pointer">
+                        🎧 Subir MP3/WAV
+                        <input type="file" id="inputAudio" accept="audio/*" class="hidden">
+                    </label>
+                </div>
+                <p id="audioFileName" class="text-[11px] text-zinc-400 truncate text-center">
+                    Directo al Funk: Brazilian Phonk Synth (140 BPM)
+                </p>
+
+                <!-- BPM Control -->
+                <div class="flex flex-col gap-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-semibold text-zinc-300">Tempo (BPM)</span>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="inputBpm" value="140" min="60" max="240" class="w-16 bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1 text-center font-mono text-sm font-bold text-pink-400 focus:outline-none focus:border-pink-500">
+                            <button id="btnTapTempo" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold active:scale-95 transition cursor-pointer">
+                                TAP
+                            </button>
+                        </div>
+                    </div>
+                    <input type="range" id="sliderBpm" min="80" max="200" value="140" class="w-full">
+                </div>
+
+                <!-- Audio Offset -->
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-zinc-400">Ajuste de Fase (Offset ms)</span>
+                        <span id="valOffset" class="font-mono text-cyan-400">0 ms</span>
+                    </div>
+                    <input type="range" id="sliderOffset" min="-500" max="500" value="0" class="w-full">
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Center Stage: Canvas Preview (6 cols on lg) -->
+        <section class="lg:col-span-6 flex flex-col gap-3 order-1 lg:order-2">
+            
+            <!-- Canvas Toolbar -->
+            <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <!-- Aspect Ratio Selector -->
+                <div class="flex items-center gap-1.5">
+                    <span class="text-xs text-zinc-400 mr-1">Formato:</span>
+                    <button data-aspect="9:16-blur" class="aspect-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-pink-600 text-white transition cursor-pointer">9:16 Short (Blur)</button>
+                    <button data-aspect="16:9" class="aspect-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-400 hover:text-white transition cursor-pointer">16:9</button>
+                    <button data-aspect="1:1" class="aspect-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-400 hover:text-white transition cursor-pointer">1:1</button>
+                </div>
+
+                <!-- Live Beat Indicator -->
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-1.5" id="beatLights">
+                        <div class="w-3 h-3 rounded-full bg-zinc-700 transition-transform duration-75" id="bLight0"></div>
+                        <div class="w-3 h-3 rounded-full bg-zinc-700 transition-transform duration-75" id="bLight1"></div>
+                        <div class="w-3 h-3 rounded-full bg-zinc-700 transition-transform duration-75" id="bLight2"></div>
+                        <div class="w-3 h-3 rounded-full bg-zinc-700 transition-transform duration-75" id="bLight3"></div>
+                    </div>
+                    <span id="hudStats" class="font-mono text-xs text-zinc-400 bg-zinc-950 px-2.5 py-1 rounded-lg border border-zinc-800">
+                        Loop 1 | Beat 1/16
+                    </span>
+                </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div id="canvasWrapper" class="relative w-full bg-zinc-950 rounded-2xl border border-zinc-800 overflow-hidden shadow-2xl flex items-center justify-center min-h-[340px] sm:min-h-[460px]">
+                <canvas id="stageCanvas" class="max-w-full max-h-[68vh] object-contain block rounded-xl"></canvas>
+                
+                <!-- Recording Badge Overlay -->
+                <div id="recBadge" class="hidden absolute top-3 left-3 bg-red-600/90 text-white px-3 py-1 rounded-full text-xs font-black tracking-wider flex items-center gap-2 shadow-lg animate-pulse">
+                    <span class="w-2 h-2 rounded-full bg-white"></span> GRABANDO...
+                </div>
+
+                <!-- Active Scene & Hue Badge -->
+                <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                    <div id="modeBadge" class="bg-black/75 backdrop-blur-md border border-white/15 text-zinc-100 px-3 py-1 rounded-lg text-xs font-bold">
+                        Escena 1: Estiramiento Dual (Beats 1-4)
+                    </div>
+                    <div id="hueBadge" class="bg-pink-950/80 backdrop-blur-md border border-pink-500/30 text-pink-200 px-2.5 py-1 rounded-lg text-xs font-mono font-bold">
+                        Tono: 0° (Original)
+                    </div>
+                </div>
+            </div>
+
+            <!-- 16-Beat Sequence Timeline Bar -->
+            <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">🎬 Estructura del Loop (16 Beats + Cambio de Color)</span>
+                    <label class="flex items-center gap-1.5 text-xs font-semibold text-pink-400 cursor-pointer">
+                        <input type="checkbox" id="chkAutoSeq" checked class="accent-pink-500 rounded cursor-pointer">
+                        <span>Secuencia Automática Raphapro900</span>
+                    </label>
+                </div>
+                <div class="grid grid-cols-3 gap-2" id="sceneButtons">
+                    <button data-scene="stretch" class="scene-btn p-2.5 rounded-xl border border-pink-500 bg-pink-500/20 text-left transition cursor-pointer">
+                        <div class="text-xs font-black text-white">1. Estiramiento Dual</div>
+                        <div class="text-[10px] text-zinc-300">Beats 1–4 • Personaje + Fondo</div>
+                    </button>
+                    <button data-scene="zoom" class="scene-btn p-2.5 rounded-xl border border-zinc-800 bg-zinc-950/60 hover:border-zinc-600 text-left transition cursor-pointer">
+                        <div class="text-xs font-black text-zinc-200">2. Zoom Close-Up</div>
+                        <div class="text-[10px] text-zinc-400">Beats 5–8 • Primer Plano + Flip</div>
+                    </button>
+                    <button data-scene="baldi" class="scene-btn p-2.5 rounded-xl border border-zinc-800 bg-zinc-950/60 hover:border-zinc-600 text-left transition cursor-pointer">
+                        <div class="text-xs font-black text-zinc-200">3. Pasillo de Baldi</div>
+                        <div class="text-[10px] text-zinc-400">Beats 9–16 • Corredor + Loop Hue</div>
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Panel: FX & Physics Parameters (3 cols on lg) -->
+        <section class="lg:col-span-3 flex flex-col gap-4 order-3">
+            
+            <!-- Hue Shift & Color Loop Card -->
+            <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3.5 shadow-xl">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+                    <span>🌈</span> Cambio de Tonos (Loop Hue)
+                </h2>
+
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-xs font-medium text-zinc-300">Modo de Cambio de Color</label>
+                    <select id="selectHueMode" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs font-bold text-pink-300 focus:outline-none focus:border-pink-500 cursor-pointer">
+                        <option value="loop" selected>Por cada Loop (Cada 16 Beats)</option>
+                        <option value="scene">Por cada Escena (Cada 4 Beats)</option>
+                        <option value="beat">Frenético (Cada Beat)</option>
+                        <option value="off">Desactivado (Color Original)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-zinc-300 font-medium">Salto de Tono (Grados)</span>
+                        <span id="valHueStep" class="font-mono text-pink-400">+75°</span>
+                    </div>
+                    <input type="range" id="sliderHueStep" min="30" max="180" step="15" value="75" class="w-full">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-zinc-300 font-medium">Saturación Funk</span>
+                        <span id="valSaturation" class="font-mono text-cyan-400">125%</span>
+                    </div>
+                    <input type="range" id="sliderSaturation" min="80" max="200" value="125" class="w-full">
+                </div>
+            </div>
+
+            <!-- Tweening Intensities -->
+            <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3.5 shadow-xl">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+                    <span>⚡</span> Física Squash & Stretch
+                </h2>
+
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-zinc-300 font-medium">Estiramiento Personaje</span>
+                        <span id="valSquash" class="font-mono text-pink-400">120%</span>
+                    </div>
+                    <input type="range" id="sliderSquash" min="0" max="220" value="120" class="w-full">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-zinc-300 font-medium">Estiramiento del Fondo</span>
+                        <span id="valBgSquash" class="font-mono text-cyan-400">100%</span>
+                    </div>
+                    <input type="range" id="sliderBgSquash" min="0" max="200" value="100" class="w-full">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-zinc-300 font-medium">Inclinación / Rebote</span>
+                        <span id="valTilt" class="font-mono text-pink-400">110%</span>
+                    </div>
+                    <input type="range" id="sliderTilt" min="0" max="200" value="110" class="w-full">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-zinc-300 font-medium">Intensidad Zoom & Shake</span>
+                        <span id="valZoom" class="font-mono text-pink-400">110%</span>
+                    </div>
+                    <input type="range" id="sliderZoom" min="0" max="200" value="110" class="w-full">
+                </div>
+
+                <div class="flex flex-col gap-2 pt-2 border-t border-zinc-800">
+                    <label class="flex items-center justify-between text-xs font-medium text-zinc-300 cursor-pointer">
+                        <span>🌈 Aberración Cromática (RGB)</span>
+                        <input type="checkbox" id="chkRgbSplit" checked class="w-4 h-4 accent-pink-500 rounded cursor-pointer">
+                    </label>
+                    <label class="flex items-center justify-between text-xs font-medium text-zinc-300 cursor-pointer">
+                        <span>⚡ Líneas de Velocidad (Zoom/Baldi)</span>
+                        <input type="checkbox" id="chkSpeedLines" checked class="w-4 h-4 accent-pink-500 rounded cursor-pointer">
+                    </label>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        /**
+         * TWEENSLOP FUNK STUDIO - Recreación estilo Raphapro900 (uD9zFc1PCIE)
+         * Directo al Funk (140 BPM):
+         * - Beats 1-4: Estiramiento dual (Personaje + Fondo hacen Squash & Stretch al ritmo)
+         * - Beats 5-8: Zoom dramático al personaje (Close-up con rebote y flip)
+         * - Beats 9-16: Pasillo de Baldi's Basics (Zoom por el pasillo + personaje rebotando)
+         * - Loop infinito con rotación de tonos de color (Hue Shift)
+         */
+
+        // ==========================================
+        // 1. ESTADO GLOBAL
+        // ==========================================
+        const state = {
+            isPlaying: false,
+            bpm: 140,
+            offsetMs: 0,
+            aspect: '9:16-blur', // Formato Short con fondo desenfocado arriba/abajo por defecto
+            manualScene: 'stretch',
+            autoSequence: true,
+
+            // Color & Loop Hue Shift
+            hueMode: 'loop', // 'loop', 'scene', 'beat', 'off'
+            hueStep: 75,
+            saturation: 125,
+
+            // Intensidades físicas
+            charScale: 1.0,
+            charY: 15,
+            squashIntensity: 1.2,
+            bgSquashIntensity: 1.0,
+            tiltIntensity: 1.1,
+            zoomIntensity: 1.1,
+
+            // VFX
+            rgbSplit: true,
+            speedLines: true,
+
+            // Sprites
+            charImg: null,
+            bgImg: null,
+            hallwayImg: null,
+            useCustomAudio: false,
+            isRecording: false,
+            isOfflineRendering: false,
+            cancelOfflineRequested: false
+        };
+
+        const SCENE_LABELS = {
+            stretch: 'Escena 1: Estiramiento Dual (Beats 1–4)',
+            zoom: 'Escena 2: Zoom Close-Up (Beats 5–8)',
+            baldi: 'Escena 3: Pasillo de Baldi (Beats 9–16)'
+        };
+
+        // ==========================================
+        // 2. GENERADORES PROCEDURALES DE SPRITES
+        // ==========================================
+        function createDefaultCharacter() {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 512;
+            const ctx = c.getContext('2d');
+
+            ctx.save();
+            ctx.translate(256, 265);
+
+            // Sombra en el suelo
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath();
+            ctx.ellipse(0, 175, 105, 24, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Orejas redondas (estilo oso/personaje meme bloque)
+            ctx.fillStyle = '#92400e';
+            ctx.strokeStyle = '#18181b';
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.arc(-85, -135, 38, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(85, -135, 38, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Interior de orejas
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(-85, -135, 20, 0, Math.PI * 2);
+            ctx.arc(85, -135, 20, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cuerpo estilo meme / Roblox / cartoon
+            ctx.fillStyle = '#2563eb';
+            ctx.beginPath();
+            ctx.roundRect(-82, 25, 164, 145, 28);
+            ctx.fill();
+            ctx.stroke();
+
+            // Brazos
+            ctx.fillStyle = '#b45309';
+            ctx.beginPath();
+            ctx.roundRect(-122, 35, 38, 105, 18);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.roundRect(84, 35, 38, 105, 18);
+            ctx.fill();
+            ctx.stroke();
+
+            // Cabeza grande
+            ctx.fillStyle = '#b45309';
+            ctx.beginPath();
+            ctx.roundRect(-110, -135, 220, 175, 55);
+            ctx.fill();
+            ctx.stroke();
+
+            // Hocico claro
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.ellipse(0, -18, 56, 42, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Nariz
+            ctx.fillStyle = '#18181b';
+            ctx.beginPath();
+            ctx.ellipse(0, -30, 20, 13, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ojos grandes expresivos
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-48, -72, 28, 0, Math.PI * 2);
+            ctx.arc(48, -72, 28, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Pupilas
+            ctx.fillStyle = '#09090b';
+            ctx.beginPath();
+            ctx.arc(-44, -70, 13, 0, Math.PI * 2);
+            ctx.arc(44, -70, 13, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Brillos ojos
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-49, -76, 5, 0, Math.PI * 2);
+            ctx.arc(39, -76, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Boca ":3"
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(-14, -8, 14, 0.1 * Math.PI, 0.95 * Math.PI);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(14, -8, 14, 0.05 * Math.PI, 0.9 * Math.PI);
+            ctx.stroke();
+
+            ctx.restore();
+            return c;
+        }
+
+        function createDefaultBackground() {
+            const c = document.createElement('canvas');
+            c.width = 1280;
+            c.height = 720;
+            const ctx = c.getContext('2d');
+
+            // Cielo vibrante estilo juego clásico / meme
+            const sky = ctx.createLinearGradient(0, 0, 0, 480);
+            sky.addColorStop(0, '#0284c7');
+            sky.addColorStop(1, '#7dd3fc');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, 1280, 480);
+
+            // Nubes estilizadas
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            const drawCloud = (cx, cy, s) => {
+                ctx.beginPath();
+                ctx.arc(cx, cy, 40 * s, 0, Math.PI * 2);
+                ctx.arc(cx + 35 * s, cy - 10 * s, 50 * s, 0, Math.PI * 2);
+                ctx.arc(cx + 80 * s, cy, 38 * s, 0, Math.PI * 2);
+                ctx.fill();
+            };
+            drawCloud(180, 130, 1.1);
+            drawCloud(620, 95, 0.9);
+            drawCloud(980, 150, 1.2);
+
+            // Colinas de fondo
+            ctx.fillStyle = '#16a34a';
+            ctx.beginPath();
+            ctx.arc(280, 520, 320, Math.PI, 0);
+            ctx.arc(980, 520, 380, Math.PI, 0);
+            ctx.fill();
+
+            // Suelo verde brillante
+            const grass = ctx.createLinearGradient(0, 460, 0, 720);
+            grass.addColorStop(0, '#22c55e');
+            grass.addColorStop(1, '#15803d');
+            ctx.fillStyle = grass;
+            ctx.fillRect(0, 460, 1280, 260);
+
+            // Cuadrícula sutil en el suelo (para que se note mucho cuando el fondo se estira)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.lineWidth = 4;
+            for (let x = 0; x <= 1280; x += 80) {
+                ctx.beginPath();
+                ctx.moveTo(x, 460);
+                ctx.lineTo((x - 640) * 1.8 + 640, 720);
+                ctx.stroke();
+            }
+            for (let y = 460; y <= 720; y += 45) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(1280, y);
+                ctx.stroke();
+            }
+
+            return c;
+        }
+
+        // Generador procedural del icónico Pasillo de Baldi's Basics
+        function createBaldiHallwayBackground() {
+            const c = document.createElement('canvas');
+            c.width = 1280;
+            c.height = 720;
+            const ctx = c.getContext('2d');
+
+            const w = 1280;
+            const h = 720;
+            // Punto de fuga central
+            const vx = w / 2;
+            const vy = h / 2 - 15;
+            // Rectángulo del fondo del pasillo
+            const endW = 280;
+            const endH = 190;
+            const ex1 = vx - endW / 2;
+            const ey1 = vy - endH / 2;
+            const ex2 = vx + endW / 2;
+            const ey2 = vy + endH / 2;
+
+            // 1. Techo (baldosas blancas/grises estilo escuela)
+            ctx.fillStyle = '#e4e4e7';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(w, 0);
+            ctx.lineTo(ex2, ey1);
+            ctx.lineTo(ex1, ey1);
+            ctx.closePath();
+            ctx.fill();
+
+            // Luces fluorescentes del techo en perspectiva
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#a1a1aa';
+            ctx.lineWidth = 3;
+            for (let t of [0.15, 0.42, 0.72]) {
+                const yTop = ey1 * t;
+                const yBot = ey1 * (t + 0.14);
+                const wTop = 140 * (1 - t * 0.7);
+                ctx.fillRect(vx - wTop / 2, yTop, wTop, yBot - yTop);
+                ctx.strokeRect(vx - wTop / 2, yTop, wTop, yBot - yTop);
+            }
+
+            // 2. Suelo (madera/linóleo marrón cálido estilo Baldi)
+            ctx.fillStyle = '#b45309';
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+            ctx.lineTo(w, h);
+            ctx.lineTo(ex2, ey2);
+            ctx.lineTo(ex1, ey2);
+            ctx.closePath();
+            ctx.fill();
+
+            // Líneas de perspectiva del suelo
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 3;
+            for (let i = -5; i <= 5; i++) {
+                ctx.beginPath();
+                ctx.moveTo(vx + i * 28, ey2);
+                ctx.lineTo(vx + i * 150, h);
+                ctx.stroke();
+            }
+            for (let r of [0.15, 0.35, 0.6, 0.85]) {
+                const y = ey2 + (h - ey2) * r;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            // 3. Paredes laterales (ladrillo / bloque blanco-grisáceo estilo Baldi)
+            ctx.fillStyle = '#f4f4f5';
+            // Pared izquierda
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(ex1, ey1);
+            ctx.lineTo(ex1, ey2);
+            ctx.lineTo(0, h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Pared derecha
+            ctx.beginPath();
+            ctx.moveTo(w, 0);
+            ctx.lineTo(ex2, ey1);
+            ctx.lineTo(ex2, ey2);
+            ctx.lineTo(w, h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Textura de ladrillos horizontales en las paredes
+            ctx.strokeStyle = '#d4d4d8';
+            ctx.lineWidth = 2;
+            for (let i = 1; i < 12; i++) {
+                const ratio = i / 12;
+                const ly = h * ratio;
+                const ry = ey1 + endH * ratio;
+                // Izquierda
+                ctx.beginPath();
+                ctx.moveTo(0, ly);
+                ctx.lineTo(ex1, ry);
+                ctx.stroke();
+                // Derecha
+                ctx.beginPath();
+                ctx.moveTo(w, ly);
+                ctx.lineTo(ex2, ry);
+                ctx.stroke();
+            }
+
+            // Puertas de salón icónicas (Azul y Amarilla) en perspectiva
+            // Puerta Azul Izquierda
+            ctx.fillStyle = '#2563eb';
+            ctx.strokeStyle = '#1e3a8a';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(110, 140);
+            ctx.lineTo(290, 205);
+            ctx.lineTo(290, 565);
+            ctx.lineTo(110, 645);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Ventanita de la puerta azul
+            ctx.fillStyle = '#93c5fd';
+            ctx.beginPath();
+            ctx.moveTo(165, 220);
+            ctx.lineTo(235, 245);
+            ctx.lineTo(235, 345);
+            ctx.lineTo(165, 330);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Puerta Amarilla Derecha
+            ctx.fillStyle = '#eab308';
+            ctx.strokeStyle = '#854d0e';
+            ctx.beginPath();
+            ctx.moveTo(w - 110, 140);
+            ctx.lineTo(w - 290, 205);
+            ctx.lineTo(w - 290, 565);
+            ctx.lineTo(w - 110, 645);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 4. Pared del fondo + Puertas Dobles + Letrero rojo "EXIT" de Baldi
+            ctx.fillStyle = '#e4e4e7';
+            ctx.strokeStyle = '#71717a';
+            ctx.lineWidth = 4;
+            ctx.fillRect(ex1, ey1, endW, endH);
+            ctx.strokeRect(ex1, ey1, endW, endH);
+
+            // Puertas dobles al fondo
+            ctx.fillStyle = '#16a34a';
+            ctx.fillRect(vx - 65, ey1 + 45, 62, endH - 45);
+            ctx.strokeRect(vx - 65, ey1 + 45, 62, endH - 45);
+            ctx.fillRect(vx + 3, ey1 + 45, 62, endH - 45);
+            ctx.strokeRect(vx + 3, ey1 + 45, 62, endH - 45);
+
+            // Cartel rojo "EXIT" arriba de las puertas del fondo
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(vx - 42, ey1 + 10, 84, 26);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 18px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('EXIT', vx, ey1 + 24);
+
+            return c;
+        }
+
+        state.charImg = createDefaultCharacter();
+        state.bgImg = createDefaultBackground();
+        state.hallwayImg = createBaldiHallwayBackground();
+
+        // ==========================================
+        // 3. MOTOR DE AUDIO FUNK / PHONK (140 BPM DIRECTO)
+        // ==========================================
+        let audioCtx = null;
+        let masterGain = null;
+        let mediaStreamDest = null;
+        let customAudioBuffer = null;
+        let customAudioSource = null;
+        let startTime = 0;
+        let pausedAt = 0;
+
+        let nextNoteTime = 0;
+        let current16thNote = 0;
+        let schedulerTimer = null;
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0.88;
+                masterGain.connect(audioCtx.destination);
+
+                mediaStreamDest = audioCtx.createMediaStreamDestination();
+                masterGain.connect(mediaStreamDest);
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // Patrón rítmico Brazilian Funk / Phonk directo al drop (140 BPM)
+        // Acepta targetCtx y targetDest para funcionar tanto en tiempo real como en OfflineAudioContext
+        function triggerFunkStep(step, time, targetCtx = audioCtx, targetDest = masterGain) {
+            // Bombo pesado estilo Brazilian Funk (Tum - ka - tum - tum)
+            if (step === 0 || step === 3 || step === 6 || step === 8 || step === 11 || step === 14) {
+                playFunkKick(time, (step % 4 === 0) ? 1.15 : 0.85, targetCtx, targetDest);
+            }
+            // Snare / Rimshot metálico seco en contratiempos
+            if (step === 4 || step === 12 || step === 15) {
+                playFunkSnare(time, step === 15 ? 0.45 : 0.8, targetCtx, targetDest);
+            }
+            // Hi-hat agudo
+            if (step % 2 === 0) {
+                playHiHat(time, 0.18, targetCtx, targetDest);
+            }
+            // Melodía Cowbell / Synth Funk pegajosa estilo Raphapro900
+            const funkNotes = {
+                0: 146.83,  // D3
+                2: 146.83,  // D3
+                3: 174.61,  // F3
+                4: 196.00,  // G3
+                6: 174.61,  // F3
+                8: 220.00,  // A3
+                10: 196.00, // G3
+                11: 174.61, // F3
+                12: 146.83, // D3
+                14: 130.81  // C3
+            };
+            if (funkNotes[step]) {
+                playFunkCowbell(time, funkNotes[step], targetCtx, targetDest);
+            }
+        }
+
+        function playFunkKick(time, vol = 1.0, targetCtx = audioCtx, targetDest = masterGain) {
+            const osc = targetCtx.createOscillator();
+            const gain = targetCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(175, time);
+            osc.frequency.exponentialRampToValueAtTime(42, time + 0.13);
+
+            gain.gain.setValueAtTime(1.1 * vol, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.25);
+
+            osc.connect(gain);
+            gain.connect(targetDest);
+            osc.start(time);
+            osc.stop(time + 0.26);
+        }
+
+        function playFunkSnare(time, vol = 0.8, targetCtx = audioCtx, targetDest = masterGain) {
+            const bufferSize = Math.floor(targetCtx.sampleRate * 0.14);
+            const buffer = targetCtx.createBuffer(1, bufferSize, targetCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            const noise = targetCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = targetCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 1800;
+            filter.Q.value = 1.2;
+
+            const gain = targetCtx.createGain();
+            gain.gain.setValueAtTime(vol, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.13);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(targetDest);
+            noise.start(time);
+        }
+
+        function playHiHat(time, vol, targetCtx = audioCtx, targetDest = masterGain) {
+            const bufferSize = Math.floor(targetCtx.sampleRate * 0.04);
+            const buffer = targetCtx.createBuffer(1, bufferSize, targetCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            const noise = targetCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = targetCtx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 7500;
+
+            const gain = targetCtx.createGain();
+            gain.gain.setValueAtTime(vol, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.038);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(targetDest);
+            noise.start(time);
+        }
+
+        function playFunkCowbell(time, freq, targetCtx = audioCtx, targetDest = masterGain) {
+            const osc1 = targetCtx.createOscillator();
+            const osc2 = targetCtx.createOscillator();
+            const gain = targetCtx.createGain();
+
+            osc1.type = 'square';
+            osc2.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(freq * 2, time);
+            osc2.frequency.setValueAtTime(freq * 2.99, time);
+
+            const filter = targetCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(2200, time);
+            filter.frequency.exponentialRampToValueAtTime(420, time + 0.16);
+
+            gain.gain.setValueAtTime(0.28, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(gain);
+            gain.connect(targetDest);
+
+            osc1.start(time);
+            osc2.start(time);
+            osc1.stop(time + 0.19);
+            osc2.stop(time + 0.19);
+        }
+
+        function runSynthScheduler() {
+            if (!state.isPlaying || state.useCustomAudio) return;
+            const secondsPerBeat = 60.0 / state.bpm;
+            const secondsPer16th = secondsPerBeat / 4.0;
+
+            while (nextNoteTime < audioCtx.currentTime + 0.1) {
+                triggerFunkStep(current16thNote, nextNoteTime);
+                nextNoteTime += secondsPer16th;
+                current16thNote = (current16thNote + 1) % 16;
+            }
+            schedulerTimer = setTimeout(runSynthScheduler, 25);
+        }
+
+        function startPlayback() {
+            initAudioContext();
+            if (state.isPlaying) return;
+
+            state.isPlaying = true;
+            startTime = audioCtx.currentTime - pausedAt;
+
+            if (state.useCustomAudio && customAudioBuffer) {
+                stopCustomAudioSource();
+                customAudioSource = audioCtx.createBufferSource();
+                customAudioSource.buffer = customAudioBuffer;
+                customAudioSource.loop = true;
+                customAudioSource.connect(masterGain);
+                const offset = pausedAt % customAudioBuffer.duration;
+                customAudioSource.start(0, offset);
+            } else {
+                current16thNote = 0;
+                nextNoteTime = audioCtx.currentTime;
+                runSynthScheduler();
+            }
+
+            updatePlayButtonUI();
+        }
+
+        function pausePlayback() {
+            if (!state.isPlaying) return;
+            state.isPlaying = false;
+            pausedAt = audioCtx.currentTime - startTime;
+
+            if (schedulerTimer) {
+                clearTimeout(schedulerTimer);
+                schedulerTimer = null;
+            }
+            stopCustomAudioSource();
+            updatePlayButtonUI();
+        }
+
+        function stopCustomAudioSource() {
+            if (customAudioSource) {
+                try {
+                    customAudioSource.stop();
+                    customAudioSource.disconnect();
+                } catch (e) {}
+                customAudioSource = null;
+            }
+        }
+
+        function syncDropNow() {
+            initAudioContext();
+            startTime = audioCtx.currentTime;
+            pausedAt = 0;
+            if (!state.useCustomAudio) {
+                current16thNote = 0;
+                nextNoteTime = audioCtx.currentTime;
+            }
+            showToast('🎯', 'Reiniciado directo al Beat 1 del Funk');
+        }
+
+        // ==========================================
+        // 4. CURVAS DE ANIMACIÓN ALIGHT MOTION
+        // ==========================================
+        function easeOutBack(x, overshoot = 2.5) {
+            const c1 = overshoot;
+            const c3 = c1 + 1;
+            return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+        }
+
+        function beatDecay(phase, sharpness = 5.2) {
+            return Math.exp(-phase * sharpness);
+        }
+
+        function easeOutElastic(x) {
+            if (x === 0 || x === 1) return x;
+            const c4 = (2 * Math.PI) / 3;
+            return Math.pow(2, -9 * x) * Math.sin((x * 10 - 0.75) * c4) + 1;
+        }
+
+        // ==========================================
+        // 5. MOTOR DE RENDERIZADO CANVAS (60 FPS)
+        // ==========================================
+        const canvas = document.getElementById('stageCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Offscreen canvas para renderizar la escena 16:9 y luego reflejarla con blur en 9:16
+        const sceneBuffer = document.createElement('canvas');
+        sceneBuffer.width = 1280;
+        sceneBuffer.height = 720;
+        const sCtx = sceneBuffer.getContext('2d');
+
+        const hudStats = document.getElementById('hudStats');
+        const modeBadge = document.getElementById('modeBadge');
+        const hueBadge = document.getElementById('hueBadge');
+
+        function updateCanvasResolution() {
+            if (state.aspect === '9:16-blur') {
+                canvas.width = 720;
+                canvas.height = 1280;
+            } else if (state.aspect === '16:9') {
+                canvas.width = 1280;
+                canvas.height = 720;
+            } else if (state.aspect === '1:1') {
+                canvas.width = 900;
+                canvas.height = 900;
+            }
+        }
+        updateCanvasResolution();
+
+        let lastBeatIndex = -1;
+        function updateBeatLights(beatIndex) {
+            if (beatIndex !== lastBeatIndex) {
+                lastBeatIndex = beatIndex;
+                for (let i = 0; i < 4; i++) {
+                    const el = document.getElementById(`bLight${i}`);
+                    if (i === beatIndex % 4) {
+                        el.className = 'w-3.5 h-3.5 rounded-full bg-pink-500 scale-125 shadow-md shadow-pink-500 transition-transform duration-75';
+                    } else {
+                        el.className = 'w-3 h-3 rounded-full bg-zinc-700 transition-transform duration-75';
+                    }
+                }
+            }
+        }
+
+        // Dibuja la escena principal dentro de sceneBuffer (1280x720)
+        function renderCoreScene(targetCtx, w, h, elapsed, totalBeats, beatIndex, beatPhase, loopIndex, beatInLoop, currentScene, forceActive = false) {
+            const active = state.isPlaying || forceActive;
+            const impact = active ? beatDecay(beatPhase, 5.0) : 0;
+            const elasticProgress = active ? easeOutElastic(Math.min(beatPhase * 1.4, 1)) : 1;
+            const backProgress = active ? easeOutBack(Math.min(beatPhase * 1.5, 1), 2.6) : 1;
+            const dir = (beatIndex % 2 === 0) ? 1 : -1;
+
+            // Parámetros de transformación del FONDO y del PERSONAJE
+            let activeBg = state.bgImg;
+            let bgScaleX = 1.08;
+            let bgScaleY = 1.08;
+            let bgRot = 0;
+            let bgOffsetY = 0;
+
+            let charX = 0;
+            let charY = state.charY;
+            let charScaleX = 1.0;
+            let charScaleY = 1.0;
+            let charRot = 0;
+            let charFlipX = 1;
+            let camZoom = 1.0;
+            let shakeX = 0;
+            let shakeY = 0;
+            let flashAlpha = 0;
+
+            if (active) {
+                if (currentScene === 'stretch') {
+                    // ==================================================
+                    // ESCENA 1 (Beats 1-4): ESTIRAMIENTO DUAL (Personaje + Fondo)
+                    // ==================================================
+                    // Alterna entre estirarse ancho/aplastado y alto/estirado en cada beat
+                    const stretchWave = Math.sin(beatPhase * Math.PI * 1.5) * impact;
+                    const charSquash = (dir * 0.34 * impact + stretchWave * 0.15) * state.squashIntensity;
+                    charScaleX = 1.0 + charSquash;
+                    charScaleY = 1.0 - charSquash * 0.82;
+
+                    // El fondo TAMBIÉN se estira y aplasta al mismo ritmo!
+                    const bgSquash = (dir * 0.16 * impact) * state.bgSquashIntensity;
+                    bgScaleX = 1.14 + bgSquash + impact * 0.06;
+                    bgScaleY = 1.14 - bgSquash + impact * 0.06;
+
+                    // Rebote vertical y tilt
+                    charY -= Math.sin(beatPhase * Math.PI) * 52 * state.squashIntensity;
+                    charRot = dir * (1 - backProgress * 0.7) * 0.32 * state.tiltIntensity;
+                    charX = dir * Math.sin(beatPhase * Math.PI) * 35;
+
+                    // Shake determinista basado en beatPhase (para que el render offline no parpadee)
+                    shakeX = Math.sin(totalBeats * 37.7) * 10 * impact * state.zoomIntensity;
+                    shakeY = Math.cos(totalBeats * 53.3) * 10 * impact * state.zoomIntensity;
+                    flashAlpha = impact * 0.18;
+
+                } else if (currentScene === 'zoom') {
+                    // ==================================================
+                    // ESCENA 2 (Beats 5-8): ZOOM DRAMÁTICO AL PERSONAJE
+                    // ==================================================
+                    const sceneBeatProgress = state.autoSequence ? (beatInLoop - 4 + beatPhase) / 4.0 : 0.5;
+                    // Acercamiento progresivo + golpe elástico en cada beat
+                    camZoom = 1.38 + sceneBeatProgress * 0.32 + impact * 0.28 * state.zoomIntensity;
+
+                    const zoomSquash = impact * 0.36 * state.squashIntensity;
+                    charScaleX = 1.0 + zoomSquash;
+                    charScaleY = 1.0 - zoomSquash * 0.75;
+
+                    // En close-up subimos un poco la cámara hacia la cara del personaje
+                    charY = state.charY + 48 - Math.sin(beatPhase * Math.PI) * 25;
+                    charRot = dir * (0.28 * (1 - elasticProgress) + 0.06) * state.tiltIntensity;
+
+                    // Espejo horizontal en beats alternos
+                    if (beatIndex % 2 === 1) {
+                        charFlipX = -1;
+                    }
+
+                    // Fondo también hace zoom + ligero estiramiento
+                    bgScaleX = 1.12 + impact * 0.14 * state.bgSquashIntensity;
+                    bgScaleY = 1.12 - impact * 0.08 * state.bgSquashIntensity;
+
+                    shakeX = Math.sin(totalBeats * 41.1) * 15 * impact * state.zoomIntensity;
+                    shakeY = Math.cos(totalBeats * 59.7) * 15 * impact * state.zoomIntensity;
+                    flashAlpha = impact * 0.28;
+
+                } else if (currentScene === 'baldi') {
+                    // ==================================================
+                    // ESCENA 3 (Beats 9-16): PASILLO DE BALDI'S BASICS
+                    // ==================================================
+                    activeBg = state.hallwayImg || state.bgImg;
+                    const hallwayProgress = state.autoSequence ? (beatInLoop - 8 + beatPhase) / 8.0 : ((totalBeats % 8) / 8.0);
+
+                    // Avance constante por el pasillo de Baldi + bombeo en cada beat
+                    const forwardRun = 1.05 + hallwayProgress * 0.55 + impact * 0.16 * state.zoomIntensity;
+                    const hallSquash = (dir * 0.12 * impact) * state.bgSquashIntensity;
+                    bgScaleX = forwardRun + hallSquash;
+                    bgScaleY = forwardRun - hallSquash;
+                    bgRot = Math.sin(totalBeats * Math.PI) * 0.035 * state.tiltIntensity;
+
+                    // Personaje corriendo/deslizándose de un lado a otro del pasillo
+                    const runWave = Math.sin(totalBeats * Math.PI);
+                    charX = runWave * (w * 0.22);
+                    charY = state.charY + 35 - Math.abs(Math.cos(totalBeats * Math.PI)) * 65 * state.squashIntensity;
+
+                    // Estiramiento frenético en cada paso
+                    const runSquash = impact * 0.38 * state.squashIntensity;
+                    charScaleX = (0.95 + hallwayProgress * 0.25) + runSquash;
+                    charScaleY = (0.95 + hallwayProgress * 0.25) - runSquash * 0.8;
+                    charRot = runWave * 0.28 * state.tiltIntensity;
+                    charFlipX = Math.cos(totalBeats * Math.PI) >= 0 ? 1 : -1;
+
+                    shakeX = Math.sin(totalBeats * 47.3) * 14 * impact * state.zoomIntensity;
+                    shakeY = Math.cos(totalBeats * 61.9) * 14 * impact * state.zoomIntensity;
+                    flashAlpha = impact * 0.22;
+                }
+            }
+
+            targetCtx.clearRect(0, 0, w, h);
+
+            // Aplicar cámara global (Zoom + Shake)
+            targetCtx.save();
+            targetCtx.translate(w / 2 + shakeX, h / 2 + shakeY);
+            targetCtx.scale(camZoom, camZoom);
+
+            // 1. DIBUJAR FONDO (CON SQUASH & STRETCH)
+            if (activeBg) {
+                targetCtx.save();
+                targetCtx.translate(0, bgOffsetY);
+                targetCtx.rotate(bgRot);
+                targetCtx.scale(bgScaleX, bgScaleY);
+
+                const bgRatio = activeBg.width / activeBg.height;
+                const canvasRatio = w / h;
+                let drawW, drawH;
+                if (bgRatio > canvasRatio) {
+                    drawH = h;
+                    drawW = h * bgRatio;
+                } else {
+                    drawW = w;
+                    drawH = w / bgRatio;
+                }
+                targetCtx.drawImage(activeBg, -drawW / 2, -drawH / 2, drawW, drawH);
+                targetCtx.restore();
+            }
+
+            // 2. LÍNEAS DE VELOCIDAD (en Zoom Close-up y Pasillo de Baldi)
+            if (state.speedLines && active && (currentScene === 'zoom' || currentScene === 'baldi')) {
+                drawSpeedLines(targetCtx, w, h, 0.35 + impact * 0.65, totalBeats);
+            }
+
+            // 3. DIBUJAR PERSONAJE
+            if (state.charImg) {
+                const baseSize = Math.min(w, h) * 0.66 * state.charScale;
+                const imgRatio = state.charImg.width / state.charImg.height;
+                let cW = baseSize;
+                let cH = baseSize;
+                if (imgRatio > 1) cH = baseSize / imgRatio;
+                else cW = baseSize * imgRatio;
+
+                // Efecto RGB Split en golpes fuertes
+                if (state.rgbSplit && active && impact > 0.25) {
+                    const rgbOffset = impact * 16;
+                    targetCtx.save();
+                    targetCtx.globalAlpha = 0.45 * impact;
+                    targetCtx.globalCompositeOperation = 'screen';
+
+                    targetCtx.save();
+                    targetCtx.translate(charX - rgbOffset, charY);
+                    targetCtx.rotate(charRot);
+                    targetCtx.scale(charScaleX * charFlipX, charScaleY);
+                    targetCtx.drawImage(state.charImg, -cW / 2, -cH / 2, cW, cH);
+                    targetCtx.restore();
+
+                    targetCtx.save();
+                    targetCtx.translate(charX + rgbOffset, charY);
+                    targetCtx.rotate(charRot);
+                    targetCtx.scale(charScaleX * charFlipX, charScaleY);
+                    targetCtx.drawImage(state.charImg, -cW / 2, -cH / 2, cW, cH);
+                    targetCtx.restore();
+
+                    targetCtx.restore();
+                }
+
+                targetCtx.save();
+                targetCtx.translate(charX, charY);
+                targetCtx.rotate(charRot);
+                targetCtx.scale(charScaleX * charFlipX, charScaleY);
+                targetCtx.drawImage(state.charImg, -cW / 2, -cH / 2, cW, cH);
+                targetCtx.restore();
+            }
+
+            targetCtx.restore(); // Fin cámara global
+
+            // 4. VIÑETA + FLASH DE IMPACTO
+            const grad = targetCtx.createRadialGradient(w / 2, h / 2, w * 0.28, w / 2, h / 2, w * 0.72);
+            grad.addColorStop(0, 'rgba(0,0,0,0)');
+            grad.addColorStop(1, `rgba(0,0,0,${0.38 + impact * 0.18})`);
+            targetCtx.fillStyle = grad;
+            targetCtx.fillRect(0, 0, w, h);
+
+            if (flashAlpha > 0.01) {
+                targetCtx.fillStyle = `rgba(255, 255, 255, ${Math.min(flashAlpha, 0.55)})`;
+                targetCtx.fillRect(0, 0, w, h);
+            }
+        }
+
+        function drawSpeedLines(targetCtx, w, h, intensity, seed) {
+            targetCtx.save();
+            const numLines = 32;
+            const maxRadius = Math.hypot(w, h) * 0.6;
+            const innerRadius = Math.min(w, h) * (0.38 - intensity * 0.07);
+
+            targetCtx.strokeStyle = `rgba(255, 255, 255, ${intensity * 0.42})`;
+            for (let i = 0; i < numLines; i++) {
+                const angle = (i / numLines) * Math.PI * 2 + Math.sin(seed * 6 + i) * 0.04;
+                const lenOffset = ((i * 73 + Math.floor(seed * 16)) % 100) / 100 * 85;
+                targetCtx.lineWidth = 2 + (i % 4) * 2;
+                targetCtx.beginPath();
+                targetCtx.moveTo(Math.cos(angle) * (innerRadius + lenOffset), Math.sin(angle) * (innerRadius + lenOffset));
+                targetCtx.lineTo(Math.cos(angle) * maxRadius, Math.sin(angle) * maxRadius);
+                targetCtx.stroke();
+            }
+            targetCtx.restore();
+        }
+
+        function renderFrame() {
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // Si está en medio de un Render Offline, pausar el loop visual normal para dedicar la CPU al render sin lag
+            if (state.isOfflineRendering) {
+                requestAnimationFrame(renderFrame);
+                return;
+            }
+
+            // Tiempo musical directo al drop
+            let elapsed = 0;
+            if (state.isPlaying && audioCtx) {
+                elapsed = (audioCtx.currentTime - startTime) - (state.offsetMs / 1000);
+            } else {
+                elapsed = pausedAt - (state.offsetMs / 1000);
+            }
+            if (elapsed < 0) elapsed = 0;
+
+            renderAtExactTime(elapsed, false, true);
+            requestAnimationFrame(renderFrame);
+        }
+
+        // Renderiza determinísticamente cualquier instante exacto `elapsed` (en segundos)
+        function renderAtExactTime(elapsed, forceActive = false, updateHud = true) {
+            const w = canvas.width;
+            const h = canvas.height;
+
+            const secondsPerBeat = 60.0 / state.bpm;
+            const totalBeats = elapsed / secondsPerBeat;
+            const beatIndex = Math.floor(totalBeats);
+            const beatPhase = totalBeats - beatIndex;
+
+            // Ciclo de 16 beats (1 Loop completo = 16 beats)
+            const loopIndex = Math.floor(beatIndex / 16);
+            const beatInLoop = beatIndex % 16;
+
+            // Determinar escena actual (Beats 0-3: Stretch, 4-7: Zoom, 8-15: Baldi)
+            let currentScene = state.manualScene;
+            if (state.autoSequence) {
+                if (beatInLoop < 4) currentScene = 'stretch';
+                else if (beatInLoop < 8) currentScene = 'zoom';
+                else currentScene = 'baldi';
+
+                if (updateHud && modeBadge.dataset.current !== currentScene) {
+                    modeBadge.dataset.current = currentScene;
+                    modeBadge.textContent = SCENE_LABELS[currentScene];
+                    highlightActiveSceneButton(currentScene);
+                }
+            }
+
+            // Calcular rotación de tonos de color (Hue Shift)
+            let hueDeg = 0;
+            if (state.hueMode === 'loop') {
+                hueDeg = (loopIndex * state.hueStep) % 360;
+            } else if (state.hueMode === 'scene') {
+                const sceneBlock = Math.floor(beatIndex / 4);
+                hueDeg = (sceneBlock * state.hueStep) % 360;
+            } else if (state.hueMode === 'beat') {
+                hueDeg = (beatIndex * state.hueStep) % 360;
+            }
+
+            // Actualizar indicadores UI
+            if (updateHud) {
+                updateBeatLights(beatIndex);
+                hudStats.textContent = `Loop ${loopIndex + 1} | Beat ${beatInLoop + 1}/16`;
+                hueBadge.textContent = `Tono: ${hueDeg}°`;
+            }
+
+            // 1. Renderizar la escena base en el buffer 16:9 (1280x720)
+            renderCoreScene(sCtx, 1280, 720, elapsed, totalBeats, beatIndex, beatPhase, loopIndex, beatInLoop, currentScene, forceActive);
+
+            // 2. Volcar al canvas principal aplicando el filtro de color (Hue Rotate + Saturación)
+            ctx.save();
+            ctx.clearRect(0, 0, w, h);
+            ctx.filter = `hue-rotate(${hueDeg}deg) saturate(${state.saturation}%)`;
+
+            if (state.aspect === '9:16-blur') {
+                // Estilo Short de Raphapro900: Fondo desenfocado arriba/abajo + cuadro nítido al centro
+                ctx.save();
+                ctx.filter = `hue-rotate(${hueDeg}deg) saturate(${state.saturation}%) blur(22px) brightness(0.65)`;
+                const scaleFill = h / 720;
+                const fillW = 1280 * scaleFill;
+                ctx.drawImage(sceneBuffer, (w - fillW) / 2, 0, fillW, h);
+                ctx.restore();
+
+                // Cuadro central 16:9 nítido
+                const centerH = Math.round(w * (9 / 16));
+                const centerY = Math.round((h - centerH) / 2);
+                ctx.drawImage(sceneBuffer, 0, centerY, w, centerH);
+
+                // Bordes sutiles arriba y abajo del cuadro central
+                ctx.filter = 'none';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+                ctx.fillRect(0, centerY, w, 2);
+                ctx.fillRect(0, centerY + centerH - 2, w, 2);
+            } else if (state.aspect === '16:9') {
+                ctx.drawImage(sceneBuffer, 0, 0, w, h);
+            } else if (state.aspect === '1:1') {
+                // Recorte cuadrado centrado
+                const srcSize = 720;
+                const srcX = (1280 - srcSize) / 2;
+                ctx.drawImage(sceneBuffer, srcX, 0, srcSize, srcSize, 0, 0, w, h);
+            }
+
+            ctx.restore();
+        }
+
+        requestAnimationFrame(renderFrame);
+
+        // ==========================================
+        // 6. EXPORTACIÓN DE VIDEO (TIEMPO REAL + RENDER OFFLINE SIN LAG)
+        // ==========================================
+        let mediaRecorder = null;
+        let recordedChunks = [];
+
+        function openExportModal() {
+            if (state.isRecording) {
+                stopLiveRecording();
+                return;
+            }
+            document.getElementById('exportModal').classList.remove('hidden');
+        }
+
+        function closeExportModal() {
+            if (state.isOfflineRendering) return; // Evitar cerrar accidentalmente mientras renderiza
+            document.getElementById('exportModal').classList.add('hidden');
+        }
+
+        // --- MODO A: GRABACIÓN EN TIEMPO REAL ---
+        function startLiveRecording() {
+            closeExportModal();
+            initAudioContext();
+            if (!state.isPlaying) startPlayback();
+
+            try {
+                const canvasStream = canvas.captureStream(60);
+                const combinedTracks = [
+                    ...canvasStream.getVideoTracks(),
+                    ...mediaStreamDest.stream.getAudioTracks()
+                ];
+                const combinedStream = new MediaStream(combinedTracks);
+
+                const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+                    ? 'video/webm;codecs=vp9,opus'
+                    : 'video/webm';
+
+                mediaRecorder = new MediaRecorder(combinedStream, {
+                    mimeType,
+                    videoBitsPerSecond: 6500000
+                });
+
+                recordedChunks = [];
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data.size > 0) recordedChunks.push(e.data);
+                };
+
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                    triggerBlobDownload(blob, `raphapro900_live_${state.bpm}bpm.webm`);
+                    showToast('✅', 'Video grabado descargado (.webm)');
+                };
+
+                mediaRecorder.start();
+                state.isRecording = true;
+                document.getElementById('recBadge').classList.remove('hidden');
+                document.getElementById('recText').textContent = 'Detener Grabación';
+                document.getElementById('btnRecord').classList.add('bg-red-600', 'border-red-500');
+                showToast('🔴', 'Grabando en vivo...');
+            } catch (err) {
+                console.error(err);
+                showToast('⚠️', 'Tu navegador no soporta grabación directa.');
+            }
+        }
+
+        function stopLiveRecording() {
+            if (mediaRecorder && state.isRecording) {
+                mediaRecorder.stop();
+                state.isRecording = false;
+                document.getElementById('recBadge').classList.add('hidden');
+                document.getElementById('recText').textContent = 'Exportar Video';
+                document.getElementById('btnRecord').classList.remove('bg-red-600', 'border-red-500');
+            }
+        }
+
+        // --- MODO B: RENDER OFFLINE SIN LAG (FRAME POR FRAME + OFFLINE AUDIO) ---
+        async function renderOfflineAudioBuffer(durationSec) {
+            const sampleRate = 48000;
+            const totalSamples = Math.ceil(durationSec * sampleRate);
+            const offlineCtx = new OfflineAudioContext(2, totalSamples, sampleRate);
+            const offlineGain = offlineCtx.createGain();
+            offlineGain.gain.value = 0.88;
+            offlineGain.connect(offlineCtx.destination);
+
+            if (state.useCustomAudio && customAudioBuffer) {
+                // Reproducir/loopear el audio subido desde el segundo 0 hasta durationSec
+                const src = offlineCtx.createBufferSource();
+                src.buffer = customAudioBuffer;
+                src.loop = true;
+                src.connect(offlineGain);
+                src.start(0);
+            } else {
+                // Sintetizar exactamente todos los pasos del Funk Beat a 140 BPM
+                const secondsPerBeat = 60.0 / state.bpm;
+                const secondsPer16th = secondsPerBeat / 4.0;
+                let stepTime = 0;
+                let stepIdx = 0;
+                while (stepTime < durationSec) {
+                    triggerFunkStep(stepIdx % 16, stepTime, offlineCtx, offlineGain);
+                    stepTime += secondsPer16th;
+                    stepIdx++;
+                }
+            }
+
+            return await offlineCtx.startRendering();
+        }
+
+        // Muxer WebM ligero en JavaScript puro para empaquetar VP8/VP9 + Opus desde WebCodecs
+        class TinyWebMMuxer {
+            constructor({ width, height, fps, sampleRate, channels }) {
+                this.width = width;
+                this.height = height;
+                this.fps = fps;
+                this.sampleRate = sampleRate;
+                this.channels = channels;
+                this.chunks = [];
+                this.clusterTimecode = -1;
+                this.clusterChunks = [];
+                this._writeHeader();
+            }
+
+            _ebmlId(id) {
+                const bytes = [];
+                let v = id;
+                while (v > 0) {
+                    bytes.unshift(v & 0xff);
+                    v = Math.floor(v / 256);
+                }
+                return new Uint8Array(bytes);
+            }
+
+            _ebmlSize(len) {
+                if (len < 0x7f) return new Uint8Array([0x80 | len]);
+                if (len < 0x3fff) return new Uint8Array([0x40 | (len >> 8), len & 0xff]);
+                if (len < 0x1fffff) return new Uint8Array([0x20 | (len >> 16), (len >> 8) & 0xff, len & 0xff]);
+                return new Uint8Array([0x10 | (len >> 24), (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff]);
+            }
+
+            _el(id, data) {
+                const idBytes = this._ebmlId(id);
+                const sizeBytes = this._ebmlSize(data.length);
+                const out = new Uint8Array(idBytes.length + sizeBytes.length + data.length);
+                out.set(idBytes, 0);
+                out.set(sizeBytes, idBytes.length);
+                out.set(data, idBytes.length + sizeBytes.length);
+                return out;
+            }
+
+            _uint(val, bytes = 2) {
+                const out = new Uint8Array(bytes);
+                for (let i = bytes - 1; i >= 0; i--) {
+                    out[i] = val & 0xff;
+                    val = Math.floor(val / 256);
+                }
+                return out;
+            }
+
+            _float64(val) {
+                const buf = new ArrayBuffer(8);
+                new DataView(buf).setFloat64(0, val, false);
+                return new Uint8Array(buf);
+            }
+
+            _str(s) {
+                return new TextEncoder().encode(s);
+            }
+
+            _concat(arrays) {
+                const total = arrays.reduce((acc, a) => acc + a.length, 0);
+                const out = new Uint8Array(total);
+                let offset = 0;
+                for (const a of arrays) {
+                    out.set(a, offset);
+                    offset += a.length;
+                }
+                return out;
+            }
+
+            _writeHeader() {
+                // EBML Header
+                const ebml = this._el(0x1A45DFA3, this._concat([
+                    this._el(0x4286, this._uint(1, 1)),
+                    this._el(0x42F7, this._uint(1, 1)),
+                    this._el(0x42F2, this._uint(4, 1)),
+                    this._el(0x42F3, this._uint(8, 1)),
+                    this._el(0x4282, this._str('webm')),
+                    this._el(0x4287, this._uint(4, 1)),
+                    this._el(0x4285, this._uint(2, 1))
+                ]));
+
+                // Segment (unknown size 0x01FFFFFFFFFFFFFF)
+                const segHeader = this._concat([
+                    this._ebmlId(0x18538067),
+                    new Uint8Array([0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF])
+                ]);
+
+                // Segment Info (TimecodeScale = 1,000,000 ns = 1ms)
+                const info = this._el(0x1549A966, this._concat([
+                    this._el(0x2AD7B1, this._uint(1000000, 4)),
+                    this._el(0x4D80, this._str('TweenslopStudio')),
+                    this._el(0x5741, this._str('TweenslopStudio'))
+                ]));
+
+                // Video Track (Track 1)
+                const videoTrack = this._el(0xAE, this._concat([
+                    this._el(0xD7, this._uint(1, 1)),
+                    this._el(0x73C5, this._uint(1, 1)),
+                    this._el(0x83, this._uint(1, 1)),
+                    this._el(0x86, this._str('V_VP8')),
+                    this._el(0xE0, this._concat([
+                        this._el(0xB0, this._uint(this.width, 2)),
+                        this._el(0xBA, this._uint(this.height, 2))
+                    ]))
+                ]));
+
+                // Audio Track (Track 2 - Opus)
+                const opusHead = new Uint8Array(19);
+                opusHead.set(this._str('OpusHead'), 0);
+                opusHead[8] = 1; // Version
+                opusHead[9] = this.channels;
+                new DataView(opusHead.buffer).setUint16(10, 312, true); // Pre-skip
+                new DataView(opusHead.buffer).setUint32(12, this.sampleRate, true);
+
+                const audioTrack = this._el(0xAE, this._concat([
+                    this._el(0xD7, this._uint(2, 1)),
+                    this._el(0x73C5, this._uint(2, 1)),
+                    this._el(0x83, this._uint(2, 1)),
+                    this._el(0x86, this._str('A_OPUS')),
+                    this._el(0x63A2, opusHead),
+                    this._el(0xE1, this._concat([
+                        this._el(0xB5, this._float64(this.sampleRate)),
+                        this._el(0x9F, this._uint(this.channels, 1))
+                    ]))
+                ]));
+
+                const tracks = this._el(0x1654AE6B, this._concat([videoTrack, audioTrack]));
+                this.chunks.push(ebml, segHeader, info, tracks);
+            }
+
+            _flushCluster() {
+                if (this.clusterChunks.length === 0) return;
+                const clusterBody = this._concat([
+                    this._el(0xE7, this._uint(this.clusterTimecode, 4)),
+                    ...this.clusterChunks
+                ]);
+                this.chunks.push(this._el(0x1F43B675, clusterBody));
+                this.clusterChunks = [];
+            }
+
+            addBlock(trackNumber, timestampMs, isKeyframe, payload) {
+                const ts = Math.max(0, Math.round(timestampMs));
+                if (this.clusterTimecode === -1 || (isKeyframe && trackNumber === 1) || (ts - this.clusterTimecode) > 5000) {
+                    this._flushCluster();
+                    this.clusterTimecode = ts;
+                }
+                const relTime = ts - this.clusterTimecode;
+                const header = new Uint8Array(4);
+                header[0] = 0x80 | trackNumber;
+                header[1] = (relTime >> 8) & 0xff;
+                header[2] = relTime & 0xff;
+                header[3] = isKeyframe ? 0x80 : 0x00;
+
+                const block = this._concat([header, payload]);
+                this.clusterChunks.push(this._el(0xA3, block));
+            }
+
+            finalize() {
+                this._flushCluster();
+                return new Blob(this.chunks, { type: 'video/webm' });
+            }
+        }
+
+        async function startOfflineRender() {
+            if (state.isOfflineRendering) return;
+            if (state.isPlaying) pausePlayback();
+
+            const numLoops = Number(document.getElementById('selectOfflineLoops').value) || 2;
+            const fps = Number(document.getElementById('selectOfflineFps').value) || 60;
+            const beatsPerLoop = 16;
+            const totalBeats = numLoops * beatsPerLoop;
+            const secondsPerBeat = 60.0 / state.bpm;
+            const durationSec = totalBeats * secondsPerBeat;
+            const totalFrames = Math.ceil(durationSec * fps);
+
+            state.isOfflineRendering = true;
+            state.cancelOfflineRequested = false;
+
+            const progressBox = document.getElementById('offlineProgressBox');
+            const statusText = document.getElementById('offlineStatusText');
+            const percentText = document.getElementById('offlinePercentText');
+            const progressBar = document.getElementById('offlineProgressBar');
+            const frameText = document.getElementById('offlineFrameText');
+            const btnStart = document.getElementById('btnStartOfflineRender');
+
+            progressBox.classList.remove('hidden');
+            progressBox.classList.add('flex');
+            btnStart.disabled = true;
+            btnStart.classList.add('opacity-50', 'pointer-events-none');
+
+            try {
+                // 1. Pre-renderizar la pista de audio exacta sin lag
+                statusText.textContent = 'Sintetizando audio exacto...';
+                percentText.textContent = '5%';
+                progressBar.style.width = '5%';
+                await new Promise(r => setTimeout(r, 20));
+
+                const renderedAudio = await renderOfflineAudioBuffer(durationSec);
+                if (state.cancelOfflineRequested) throw new Error('CANCELLED');
+
+                // 2. Comprobar soporte de WebCodecs (VideoEncoder + AudioEncoder) para render 100% determinista
+                const hasWebCodecs = (typeof VideoEncoder !== 'undefined') && (typeof AudioEncoder !== 'undefined');
+
+                if (hasWebCodecs) {
+                    const w = canvas.width;
+                    const h = canvas.height;
+                    const muxer = new TinyWebMMuxer({
+                        width: w,
+                        height: h,
+                        fps,
+                        sampleRate: renderedAudio.sampleRate,
+                        channels: renderedAudio.numberOfChannels
+                    });
+
+                    const videoEncoder = new VideoEncoder({
+                        output: (chunk) => {
+                            const buf = new Uint8Array(chunk.byteLength);
+                            chunk.copyTo(buf);
+                            muxer.addBlock(1, chunk.timestamp / 1000, chunk.type === 'key', buf);
+                        },
+                        error: (e) => console.error('VideoEncoder error:', e)
+                    });
+
+                    videoEncoder.configure({
+                        codec: 'vp8',
+                        width: w,
+                        height: h,
+                        bitrate: 6_000_000,
+                        framerate: fps
+                    });
+
+                    const audioEncoder = new AudioEncoder({
+                        output: (chunk) => {
+                            const buf = new Uint8Array(chunk.byteLength);
+                            chunk.copyTo(buf);
+                            muxer.addBlock(2, chunk.timestamp / 1000, true, buf);
+                        },
+                        error: (e) => console.error('AudioEncoder error:', e)
+                    });
+
+                    audioEncoder.configure({
+                        codec: 'opus',
+                        sampleRate: renderedAudio.sampleRate,
+                        numberOfChannels: renderedAudio.numberOfChannels,
+                        bitrate: 128_000
+                    });
+
+                    // Codificar todo el audio offline en bloques de 960 samples (20ms a 48kHz)
+                    statusText.textContent = 'Codificando pista de audio...';
+                    const chunkSamples = 960;
+                    const ch0 = renderedAudio.getChannelData(0);
+                    const ch1 = renderedAudio.numberOfChannels > 1 ? renderedAudio.getChannelData(1) : ch0;
+
+                    for (let pos = 0; pos < renderedAudio.length; pos += chunkSamples) {
+                        const len = Math.min(chunkSamples, renderedAudio.length - pos);
+                        const interleaved = new Float32Array(len * 2);
+                        for (let i = 0; i < len; i++) {
+                            interleaved[i * 2] = ch0[pos + i];
+                            interleaved[i * 2 + 1] = ch1[pos + i];
+                        }
+                        const audioData = new AudioData({
+                            format: 'f32',
+                            sampleRate: renderedAudio.sampleRate,
+                            numberOfFrames: len,
+                            numberOfChannels: 2,
+                            timestamp: Math.round((pos / renderedAudio.sampleRate) * 1_000_000),
+                            data: interleaved
+                        });
+                        audioEncoder.encode(audioData);
+                        audioData.close();
+                    }
+                    await audioEncoder.flush();
+
+                    // Renderizar y codificar cada frame de video uno por uno
+                    statusText.textContent = 'Renderizando frames sin lag...';
+                    for (let f = 0; f < totalFrames; f++) {
+                        if (state.cancelOfflineRequested) {
+                            videoEncoder.close();
+                            audioEncoder.close();
+                            throw new Error('CANCELLED');
+                        }
+
+                        const tSec = f / fps;
+                        const elapsed = Math.max(0, tSec - (state.offsetMs / 1000));
+                        renderAtExactTime(elapsed, true, false);
+
+                        const timestampUs = Math.round(tSec * 1_000_000);
+                        const durationUs = Math.round((1 / fps) * 1_000_000);
+                        const frame = new VideoFrame(canvas, {
+                            timestamp: timestampUs,
+                            duration: durationUs
+                        });
+
+                        const isKey = (f % fps === 0);
+                        videoEncoder.encode(frame, { keyFrame: isKey });
+                        frame.close();
+
+                        // Evitar saturar la cola de codificación en PCs lentas
+                        if (videoEncoder.encodeQueueSize > 8) {
+                            await videoEncoder.flush();
+                        }
+
+                        // Actualizar UI cada 3 frames para que la interfaz responda fluido
+                        if (f % 3 === 0 || f === totalFrames - 1) {
+                            const pct = Math.min(99, Math.round(10 + ((f + 1) / totalFrames) * 89));
+                            percentText.textContent = `${pct}%`;
+                            progressBar.style.width = `${pct}%`;
+                            frameText.textContent = `Frame ${f + 1} / ${totalFrames} (${fps} FPS)`;
+                            await new Promise(r => setTimeout(r, 0));
+                        }
+                    }
+
+                    statusText.textContent = 'Finalizando archivo .WebM...';
+                    await videoEncoder.flush();
+                    videoEncoder.close();
+                    audioEncoder.close();
+
+                    const finalBlob = muxer.finalize();
+                    triggerBlobDownload(finalBlob, `raphapro900_offline_${numLoops}loops_${fps}fps.webm`);
+                    showToast('🎉', '¡Video renderizado al 100% sin lag!');
+                } else {
+                    // Fallback determinista usando captureStream(0) + requestFrame() si el navegador no tiene WebCodecs
+                    await runFallbackFrameStepExport(renderedAudio, durationSec, totalFrames, fps, statusText, percentText, progressBar, frameText);
+                }
+            } catch (err) {
+                if (err.message === 'CANCELLED') {
+                    showToast('🛑', 'Renderizado cancelado');
+                } else {
+                    console.error(err);
+                    showToast('⚠️', 'Error al renderizar video');
+                }
+            } finally {
+                state.isOfflineRendering = false;
+                state.cancelOfflineRequested = false;
+                progressBox.classList.add('hidden');
+                progressBox.classList.remove('flex');
+                btnStart.disabled = false;
+                btnStart.classList.remove('opacity-50', 'pointer-events-none');
+                if (!state.cancelOfflineRequested) {
+                    document.getElementById('exportModal').classList.add('hidden');
+                }
+            }
+        }
+
+        async function runFallbackFrameStepExport(renderedAudio, durationSec, totalFrames, fps, statusText, percentText, progressBar, frameText) {
+            initAudioContext();
+            const stream = canvas.captureStream(0);
+            const videoTrack = stream.getVideoTracks()[0];
+            const audioDest = audioCtx.createMediaStreamDestination();
+            const src = audioCtx.createBufferSource();
+            src.buffer = renderedAudio;
+            src.connect(audioDest);
+
+            const combined = new MediaStream([videoTrack, ...audioDest.stream.getAudioTracks()]);
+            const recorder = new MediaRecorder(combined, { mimeType: 'video/webm', videoBitsPerSecond: 6000000 });
+            const chunks = [];
+            recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+            const donePromise = new Promise(resolve => { recorder.onstop = resolve; });
+            recorder.start();
+            src.start();
+
+            const frameMs = 1000 / fps;
+            statusText.textContent = 'Renderizando (Modo Compatibilidad)...';
+            for (let f = 0; f < totalFrames; f++) {
+                if (state.cancelOfflineRequested) {
+                    recorder.stop();
+                    src.stop();
+                    throw new Error('CANCELLED');
+                }
+                const tSec = f / fps;
+                renderAtExactTime(Math.max(0, tSec - (state.offsetMs / 1000)), true, false);
+                if (videoTrack.requestFrame) videoTrack.requestFrame();
+
+                const pct = Math.min(99, Math.round(((f + 1) / totalFrames) * 100));
+                percentText.textContent = `${pct}%`;
+                progressBar.style.width = `${pct}%`;
+                frameText.textContent = `Frame ${f + 1} / ${totalFrames}`;
+                await new Promise(r => setTimeout(r, frameMs));
+            }
+
+            recorder.stop();
+            src.stop();
+            await donePromise;
+            const blob = new Blob(chunks, { type: 'video/webm' });
+            triggerBlobDownload(blob, `raphapro900_export_${fps}fps.webm`);
+            showToast('🎉', '¡Video exportado!');
+        }
+
+        function triggerBlobDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+        }
+
+        // ==========================================
+        // 7. EVENTOS DE INTERFAZ Y CONTROLES
+        // ==========================================
+        function showToast(icon, msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastIcon').textContent = icon;
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        function updatePlayButtonUI() {
+            const btn = document.getElementById('btnPlayPause');
+            const icon = document.getElementById('playIcon');
+            const text = document.getElementById('playText');
+            if (state.isPlaying) {
+                icon.textContent = '⏸';
+                text.textContent = 'Pausar';
+                btn.classList.add('beat-pulse');
+            } else {
+                icon.textContent = '▶';
+                text.textContent = 'Reproducir Funk';
+                btn.classList.remove('beat-pulse');
+            }
+        }
+
+        document.getElementById('btnPlayPause').addEventListener('click', () => {
+            if (state.isPlaying) pausePlayback();
+            else startPlayback();
+        });
+
+        document.getElementById('btnSyncBeat').addEventListener('click', syncDropNow);
+        document.getElementById('btnRecord').addEventListener('click', openExportModal);
+        document.getElementById('btnCloseExportModal').addEventListener('click', closeExportModal);
+        document.getElementById('btnStartLiveRecord').addEventListener('click', startLiveRecording);
+        document.getElementById('btnStartOfflineRender').addEventListener('click', startOfflineRender);
+        document.getElementById('btnCancelOffline').addEventListener('click', () => {
+            state.cancelOfflineRequested = true;
+        });
+
+        // Subida de Imagen Personaje
+        document.getElementById('inputChar').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const img = new Image();
+            img.onload = () => {
+                state.charImg = img;
+                showToast('👾', 'Personaje cargado');
+            };
+            img.src = URL.createObjectURL(file);
+        });
+        document.getElementById('btnResetChar').addEventListener('click', () => {
+            state.charImg = createDefaultCharacter();
+            showToast('🔄', 'Personaje default restaurado');
+        });
+
+        // Subida de Fondo Principal
+        document.getElementById('inputBg').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const img = new Image();
+            img.onload = () => {
+                state.bgImg = img;
+                showToast('🌄', 'Fondo principal cargado');
+            };
+            img.src = URL.createObjectURL(file);
+        });
+        document.getElementById('btnResetBg').addEventListener('click', () => {
+            state.bgImg = createDefaultBackground();
+            showToast('🔄', 'Fondo principal default restaurado');
+        });
+
+        // Subida de Fondo Pasillo de Baldi
+        document.getElementById('inputHallway').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const img = new Image();
+            img.onload = () => {
+                state.hallwayImg = img;
+                showToast('🏫', 'Fondo de Pasillo cargado');
+            };
+            img.src = URL.createObjectURL(file);
+        });
+        document.getElementById('btnResetHallway').addEventListener('click', () => {
+            state.hallwayImg = createBaldiHallwayBackground();
+            showToast('🏫', 'Pasillo de Baldi restaurado');
+        });
+
+        // Subida de Audio Personalizado
+        document.getElementById('inputAudio').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            initAudioContext();
+            showToast('⏳', 'Cargando pista...');
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                customAudioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+                state.useCustomAudio = true;
+
+                document.getElementById('audioFileName').textContent = `Audio: ${file.name}`;
+                document.getElementById('btnAudioSynth').classList.remove('bg-pink-600', 'text-white');
+                document.getElementById('btnAudioSynth').classList.add('text-zinc-400');
+
+                pausedAt = 0;
+                if (state.isPlaying) {
+                    pausePlayback();
+                    startPlayback();
+                }
+                showToast('🎵', 'Audio listo');
+            } catch (err) {
+                showToast('❌', 'Error al decodificar audio');
+            }
+        });
+
+        document.getElementById('btnAudioSynth').addEventListener('click', () => {
+            state.useCustomAudio = false;
+            document.getElementById('audioFileName').textContent = `Directo al Funk: Brazilian Phonk Synth (${state.bpm} BPM)`;
+            document.getElementById('btnAudioSynth').classList.add('bg-pink-600', 'text-white');
+            document.getElementById('btnAudioSynth').classList.remove('text-zinc-400');
+            if (state.isPlaying) {
+                pausePlayback();
+                startPlayback();
+            }
+            showToast('🔥', 'Sintetizador Funk activado');
+        });
+
+        // BPM y Tap Tempo
+        function setBpm(newBpm) {
+            const clamped = Math.max(60, Math.min(240, Math.round(newBpm)));
+            state.bpm = clamped;
+            document.getElementById('inputBpm').value = clamped;
+            document.getElementById('sliderBpm').value = Math.max(80, Math.min(200, clamped));
+            if (!state.useCustomAudio) {
+                document.getElementById('audioFileName').textContent = `Directo al Funk: Brazilian Phonk Synth (${clamped} BPM)`;
+            }
+        }
+        document.getElementById('inputBpm').addEventListener('change', (e) => setBpm(Number(e.target.value)));
+        document.getElementById('sliderBpm').addEventListener('input', (e) => setBpm(Number(e.target.value)));
+
+        let tapTimes = [];
+        document.getElementById('btnTapTempo').addEventListener('click', () => {
+            const now = performance.now();
+            if (tapTimes.length > 0 && now - tapTimes[tapTimes.length - 1] > 2000) tapTimes = [];
+            tapTimes.push(now);
+            if (tapTimes.length > 1) {
+                const intervals = [];
+                for (let i = 1; i < tapTimes.length; i++) intervals.push(tapTimes[i] - tapTimes[i - 1]);
+                const avgMs = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+                setBpm(60000 / avgMs);
+            }
+            if (tapTimes.length > 6) tapTimes.shift();
+        });
+
+        // Selector de Formato
+        document.querySelectorAll('.aspect-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.aspect-btn').forEach(b => {
+                    b.classList.remove('bg-pink-600', 'text-white');
+                    b.classList.add('bg-zinc-800', 'text-zinc-400');
+                });
+                btn.classList.add('bg-pink-600', 'text-white');
+                btn.classList.remove('bg-zinc-800', 'text-zinc-400');
+                state.aspect = btn.dataset.aspect;
+                updateCanvasResolution();
+            });
+        });
+
+        // Botones de Escena Manual / Automática
+        function highlightActiveSceneButton(sceneKey) {
+            document.querySelectorAll('.scene-btn').forEach(btn => {
+                if (btn.dataset.scene === sceneKey) {
+                    btn.classList.remove('border-zinc-800', 'bg-zinc-950/60');
+                    btn.classList.add('border-pink-500', 'bg-pink-500/20');
+                } else {
+                    btn.classList.add('border-zinc-800', 'bg-zinc-950/60');
+                    btn.classList.remove('border-pink-500', 'bg-pink-500/20');
+                }
+            });
+        }
+
+        document.querySelectorAll('.scene-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.manualScene = btn.dataset.scene;
+                state.autoSequence = false;
+                document.getElementById('chkAutoSeq').checked = false;
+                modeBadge.textContent = SCENE_LABELS[state.manualScene];
+                highlightActiveSceneButton(state.manualScene);
+            });
+        });
+
+        document.getElementById('chkAutoSeq').addEventListener('change', (e) => {
+            state.autoSequence = e.target.checked;
+        });
+
+        // Hue Mode & Sliders
+        document.getElementById('selectHueMode').addEventListener('change', (e) => {
+            state.hueMode = e.target.value;
+        });
+
+        const bindSlider = (sliderId, labelId, stateKey, scaleFactor, prefix = '', suffix = '') => {
+            const slider = document.getElementById(sliderId);
+            const label = document.getElementById(labelId);
+            slider.addEventListener('input', () => {
+                const val = Number(slider.value);
+                state[stateKey] = val * scaleFactor;
+                label.textContent = `${prefix}${val}${suffix}`;
+            });
+        };
+
+        bindSlider('sliderCharScale', 'valCharScale', 'charScale', 0.01, '', '%');
+        bindSlider('sliderCharY', 'valCharY', 'charY', 1, '', '');
+        bindSlider('sliderOffset', 'valOffset', 'offsetMs', 1, '', ' ms');
+        bindSlider('sliderHueStep', 'valHueStep', 'hueStep', 1, '+', '°');
+        bindSlider('sliderSaturation', 'valSaturation', 'saturation', 1, '', '%');
+        bindSlider('sliderSquash', 'valSquash', 'squashIntensity', 0.01, '', '%');
+        bindSlider('sliderBgSquash', 'valBgSquash', 'bgSquashIntensity', 0.01, '', '%');
+        bindSlider('sliderTilt', 'valTilt', 'tiltIntensity', 0.01, '', '%');
+        bindSlider('sliderZoom', 'valZoom', 'zoomIntensity', 0.01, '', '%');
+
+        document.getElementById('chkRgbSplit').addEventListener('change', e => state.rgbSplit = e.target.checked);
+        document.getElementById('chkSpeedLines').addEventListener('change', e => state.speedLines = e.target.checked);
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
+                e.preventDefault();
+                if (state.isPlaying) pausePlayback();
+                else startPlayback();
+            }
+        });
+    </script>
+</body>
+</html>
